@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Locally downloaded/generated data and scans
+/data/MADBase/
+/data/mad/
+/data/team/
+/data/scans/
+/data/team_raw/
+/data/team_debug/
+/data/manifest.csv
+/data/dataset_for_samuel.zip
+
+# Generated artifacts
+*.json
+# Keep the prepared worksheet and supplied model in version control
+!assets/writing_sheet.png
+!models/best_custom_cnn.pth
