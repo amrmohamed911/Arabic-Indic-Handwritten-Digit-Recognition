@@ -1,144 +1,110 @@
 # Arabic-Indic Handwritten Digit Recognition
 
-A Python project for classifying a **single handwritten Arabic-Indic digit (٠–٩)** with a custom convolutional neural network (CNN). The repository includes MADBase data preparation, tools for collecting and processing team-written samples, training and evaluation notebooks, trained model weights, and a single-digit prediction API.
+Read a complete handwritten number from a JPG or PNG image. OpenCV separates the digits from left to right and a TensorFlow model classifies each crop. The English Streamlit app shows both numeral systems and preserves leading zeros.
 
-> **Scope of this version:** The included model and recorded metrics are for MADBase. The collection and preprocessing tools are included, but handwritten participant scans and a final team-data manifest were not part of the supplied files. The reported test score therefore does not represent performance on the team’s handwriting or on multi-digit numbers.
+## Run locally
 
-## Project contents
+On Windows, extract the project and double-click `Run.cmd`. A fresh installation needs 64-bit Python 3.11 and internet access to install dependencies. Both trained models are included.
 
-- A script to download and export MADBase into image folders organized by dataset split and label.
-- Tools to create printable writing sheets, deskew scanned sheets, crop digit cells, and build a data manifest.
-- A notebook for training a custom CNN from scratch on 28×28 images, saving the best weights, and plotting training and validation curves.
-- Saved CNN weights and Python helpers for loading the model and predicting one digit.
-- A PDF record of a previous MADBase training and evaluation run.
-
-## Recorded results
-
-The attached run record reports the following results on the original MADBase test set:
-
-| Metric | Recorded result |
-|---|---:|
-| Best validation accuracy | 99.55% |
-| Training accuracy at the final epoch | 99.71% |
-| Test accuracy | 99.05% |
-| Weighted precision | 99.06% |
-| Weighted recall | 99.05% |
-| Weighted F1 score | 99.05% |
-| Test images | 9,999 |
-| Training epochs | 10 |
-| CNN parameters | 421,642 |
-
-These figures apply to MADBase only. They do not measure performance on team-collected scans or on full multi-digit numbers. See [CNN_RESULTS.md](docs/CNN_RESULTS.md) and the [run record](docs/custom_cnn_run_record.pdf). The notebook contains the training code; the PDF is a separate record of a previous run.
-
-## Repository structure
-
-```text
-Arabic-Indic-Handwritten-Digit-Recognition/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── assets/
-│   ├── writing_sheet.pdf
-│   └── writing_sheet.png
-├── data/
-│   └── README.md
-├── docs/
-│   ├── CNN_RESULTS.md
-│   ├── DATASET.md
-│   └── custom_cnn_run_record.pdf
-├── models/
-│   └── best_custom_cnn.pth
-├── notebooks/
-│   ├── custom_cnn_training_and_evaluation.ipynb
-│   └── dataset_collection_and_preparation.ipynb
-└── src/
-    ├── __init__.py
-    ├── models/
-    │   ├── __init__.py
-    │   └── cnn_model.py
-    └── data_collection/
-        ├── README.md
-        ├── __init__.py
-        ├── build_manifest.py
-        ├── crop_sheet.py
-        ├── export_madbase.py
-        ├── make_sheets.py
-        └── sheet_layout.py
-```
-
-## Setup
-
-Python 3.10 or newer is recommended. From the project directory, create and activate a virtual environment.
-
-**Windows (PowerShell):**
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-**macOS or Linux:**
+To run manually, use a Python 3.11 virtual environment and run these commands in the project directory.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-## Train and evaluate the CNN
+## Try your handwriting
 
-Open `notebooks/custom_cnn_training_and_evaluation.ipynb` in Google Colab or Jupyter and run its cells in order. The notebook downloads MADBase, creates training and validation subsets while keeping the original test set separate, trains the CNN, and saves the best model weights.
+1. Write a number on plain paper in a single line. Leave a small gap between digits and crop the photo around the number.
+2. Choose **Custom CNN**, **MobileNetV2** or **Compare both**. Drop your JPG or PNG into the upload area or select **Upload**. The limit is 12 MB.
+3. Check the reading against the detected boxes and individual crops. Expand **View the processed image** to inspect the ink mask. Remove the upload to reset.
 
-The recorded run used 47,999 training images, 12,000 validation images, and the original 9,999-image test set. The source dataset contains 59,999 training images and 9,999 test images.
+For a live demo, ask someone to write a new number starting with zero. The app only runs on the uploaded image. Evaluation uses the held-out sheet separately.
 
-## Prepare team-collected handwriting
+## Model comparison
 
-The printable writing sheet is in `assets/`. Print it on A4 paper at 100% scale. Use a dark pen and make sure all four corner markers remain visible in the scan.
+The custom CNN correctly read 9,965 of 10,072 test digits (98.94%). MobileNetV2 read 9,714 (96.45%). On the held-out handwriting sheet the respective scores were 97/100 and 91/100. These are digit-level results. Whole-number scores and timing measurements appear in the report below.
 
-The collection and preprocessing notebook describes the workflow. The scripts are in `src/data_collection/`. To crop scanned sheets locally:
+The five scanned sheets contribute 500 labeled digits, 400 for training and 100 for testing. The source sheet IDs do not establish how many people wrote them. See [results.json](results.json) for predictions and the [models](models) folder for training histories.
 
-1. Put scans in a folder such as `scans/`.
-2. Name each image with a writer ID followed by an underscore, for example `w01_sheet1.jpg`.
-3. From `src/data_collection/`, run:
+## الشرح وتقرير التجربة
 
-   ```bash
-   python crop_sheet.py --input ../../scans --out ../../data/dataset/team
-   ```
+يعمل التطبيق بالإنجليزية. للمناقشة، ارفع صورة جديدة لعدد مكتوب في سطر واحد وجرّب خيار **Compare both**. راجع المربعات حول الأرقام والقصاصات بالترتيب، وتأكد من بقاء أي صفر في أول العدد. عند إزالة الصورة تختفي النتيجة.
 
-4. Review the corrected sheets in `team_debug/` and inspect the cropped samples before using them.
+## كيف دخلت صور الفريق في التدريب؟
 
-The cropper assigns labels based on the digit columns on the sheet. Use a complete, clear scan and fill digits in the intended columns. Check that exported labels match the visible digits before adding samples to a training set.
+كل صورة في `sheets` فيها عشرة صفوف مرتبة من ٠ إلى ٩، وكل صف فيه عشر خانات. عزلنا مساحة الكتابة في كل صورة وحوّلناها إلى رمادي وفصلنا الحبر بطريقة Otsu في OpenCV. استخرجنا أكبر ١٠٠ مكوّن متصل في كل ورقة، ورتبناها حسب موضعها وراجعنا القصاصات بصريًا. استُخدمت الأعمدة لتحديد الصفوف المائلة في الورقة الثالثة. التصنيف يأتي من رقم الصف. يُوسّط كل رقم في صورة ٢٨×٢٨ مع الحفاظ على نسبة أبعاده، ثم تُقسم القيم على ٢٥٥ قبل دخول النموذج.
 
-MADBase is not included because its image files are large. The `data/` directory contains instructions only. Participant scans and a final team-data manifest were also not included in the supplied project files.
+| المجموعة | MADBase | صور الفريق | المجموع |
+|---|---:|---:|---:|
+| تدريب | 54,000 | 400 | 54,400 |
+| تحقق | 5,120 | 0 | 5,120 |
+| اختبار | 9,972 | 100 | 10,072 |
+| الإجمالي | 69,092 | 500 | 69,592 |
 
-## Predict a single digit
+احتفظنا بتقسيم MADBase المرفق. لم نجد صورًا متطابقة بين المجموعات أو تسميات متعارضة. في النسخة الجاهزة نفسها توجد ٤٬١٥٩ نسخة مكررة داخل التدريب و٦٢ داخل التحقق. احتفظنا بها كما وردت، لذلك يعرض الجدول عدد العينات بما فيها التكرارات. لا توجد تكرارات مطابقة في الاختبار.
 
-The model expects one prepared grayscale digit crop of size 28×28, with a white digit on a black background and pixel values from 0 to 255. The prediction helper applies the normalization used during training.
+أضفنا الورقات ١–٤ للتدريب وحجزنا الورقة الخامسة للاختبار. رقم الورقة يحدد مصدر الصورة، وهو لا يثبت هوية الكاتب. لا نفترض أن كل ورقة لشخص مختلف. اختُبرت ورقة واحدة فقط من الفريق، ولذلك لا تكفي نتائجها لتقدير الأداء على كتّاب جدد. عدد المشاركين الفعلي غير موثّق في ملفات الصور.
 
-```python
-import numpy as np
-from src.models.cnn_model import load_model, predict_digit
+ملف `base_data.npz` يحتوي بيانات MADBase الأصلية المرفقة. ملف `combined.npz` يحتوي المجموعات المدمجة. لكل مجموعة صور `x` وتسميات `y` ورقم ورقة `page` ومستطيل القص `box`. القيمة صفر في رقم الورقة تعني MADBase. أعطينا كل قصاصة من الفريق ست مرات ظهور في دورة التدريب حتى يكون لخط الفريق تأثير وسط الداتا الأكبر. عدد العينات الفريدة المضافة يظل ٥٠٠. لا نكرر صور التحقق أو الاختبار.
 
-model = load_model("models/best_custom_cnn.pth")
-crop = np.zeros((28, 28), dtype=np.uint8)  # Replace with a prepared digit crop
-label, confidence = predict_digit(model, crop)
+## النموذجان
 
-print(label, confidence)
+- **Custom CNN** يبدأ بأوزان عشوائية. يتعلم من ثلاث طبقات التفاف مع Batch Normalization وMax Pooling ثم طبقة كثيفة وDropout وتصنيف لعشر فئات. يعمل التدوير والتحريك العشوائيان أثناء التدريب.
+- **MobileNetV2** يبدأ بأوزان ImageNet. نكبّر الصورة إلى ٤٨×٤٨ ونكررها على ثلاث قنوات ونحوّل المدى إلى ‎[-1, 1]‎. نحسب مخرجات الطبقات الأولى المجمدة مرة واحدة لتسريع التدريب. ندرّب رأس التصنيف لدورتين ثم نضبط الكتل الأخيرة بمعدل تعلم أصغر.
+
+يستخدم النموذجان Adam وخسارة التصنيف متعددة الفئات. نختار أفضل الأوزان بأقل خسارة على التحقق، ونخفض معدل التعلم عند توقف التحسن. استُخدمت الدورة 7 من تدريب CNN والدورة 7 من تدريب MobileNetV2 عند عد المرحلتين معًا. تتم المقارنة على نفس بيانات الاختبار بعد الاختيار.
+
+## تقرير المقارنة
+
+| المقياس | Custom CNN | MobileNetV2 |
+|---|---:|---:|
+| دقة MADBase | 9,868 / 9,972 (98.96%) | 9,623 / 9,972 (96.50%) |
+| دقة قصاصات الورقة الخامسة | 97 / 100 (97.00%) | 91 / 100 (91.00%) |
+| الدقة الكلية للخانات | 9,965 / 10,072 (98.94%) | 9,714 / 10,072 (96.45%) |
+| خسارة الاختبار | 0.0397 | 0.1782 |
+| صفوف حقيقية قُرئت بالكامل | 8 / 10 (80.00%) | 7 / 10 (70.00%) |
+| أعداد مركّبة قُرئت بالكامل | 45 / 50 (90.00%) | 27 / 50 (54.00%) |
+| وقت التدريب بالثواني | 494.16 | 682.69 |
+| وقت استدلال الخانة بالمللي ثانية | 0.3024 | 2.8624 |
+| حجم الأوزان بالميبيبايت (MiB) | 0.49 | 9.08 |
+| عدد المعاملات | 115,938 | 2,270,794 |
+
+حقق **Custom CNN** أعلى دقة إجمالية للخانات. وتفوّق **Custom CNN** في سرعة الاستدلال عند معالجة دفعات من الأرقام. يتعلم النموذج المخصص من صور الأرقام مباشرة، مع تنويع الميل والموضع أثناء التدريب. يعتمد النموذج المنقول على طبقات مبكرة مجمدة تعلمت من صور طبيعية. قد يفسر هذا جزءًا من الفارق، لكن التجربة لا تعزل أثر كل عامل بمفرده.
+
+في الصفوف الحقيقية أخطأ CNN في خانة من صف ١ وخانتين من صف ٥ وقرأها كأصفار. تركزت أخطاء MobileNetV2 في صفوف ١ و٦ و٩. في المثال المركّب ٢٠٢٦ قرأ CNN الخانات الأربع صحيحة وقرأ MobileNetV2 العدد ٢٠٢٢. يوضح هذا المثال أن خطأ خانة واحدة يغيّر العدد كله.
+
+الصفوف الحقيقية مأخوذة من الصورة الخامسة، وكل صف يكرر رقمًا واحدًا. الأمثلة الخمسون الأخرى أعداد مختلفة رُكبت من قصاصات الورقة ذاتها، وبعضها يعيد استخدام الخانات. النجاح في العدد الكامل يتطلب صحة كل الخانات بالترتيب. لا تتضمن المجموعة صورًا لأعداد متنوعة كُتبت متصلة في الأصل. يمكن أن تسبب الخانات المتلامسة والظلال والكتابة شديدة الميل أخطاء في الفصل.
+
+وقت التدريب على CPU يشمل التحقق، وفي نموذج النقل يشمل استخراج الخصائص. تزامن جزء من التدريبين على الجهاز نفسه. قِيس الاستدلال بعد الإحماء على دفعات حتى ١٢٨ صورة، دون زمن رفع الصور أو قصها. النتائج التفصيلية في `results.json`.
+
+## سجل التدريب
+
+| الدورة | CNN تدريب | CNN تحقق | خسارة التدريب | خسارة التحقق | Mobile تدريب | Mobile تحقق | خسارة التدريب | خسارة التحقق |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 94.30% | 93.75% | 0.1944 | 0.2808 | 88.97% | 95.16% | 0.3809 | 0.1820 |
+| 2 | 98.24% | 94.16% | 0.0614 | 0.2068 | 94.56% | 95.76% | 0.1897 | 0.1521 |
+| 3 | 98.57% | 92.34% | 0.0489 | 0.2953 | 96.39% | 80.57% | 0.1451 | 2.3695 |
+| 4 | 99.00% | 98.57% | 0.0348 | 0.0562 | 98.96% | 83.55% | 0.0351 | 1.4867 |
+| 5 | 99.05% | 98.22% | 0.0327 | 0.0654 | 99.26% | 73.98% | 0.0235 | 2.4414 |
+| 6 | 99.23% | 98.98% | 0.0267 | 0.0386 | 99.49% | 95.02% | 0.0171 | 0.2580 |
+| 7 | 99.28% | 99.20% | 0.0251 | 0.0263 | 99.83% | 97.17% | 0.0055 | 0.1414 |
+| 8 | 99.28% | 98.59% | 0.0251 | 0.0527 | — | — | — | — |
+| 9 | 99.31% | 99.06% | 0.0225 | 0.0317 | — | — | — | — |
+| 10 | 99.36% | 99.08% | 0.0218 | 0.0312 | — | — | — | — |
+
+## إعادة التجربة
+
+الأوزان المدربة موجودة بالفعل في `models`. شغّل الأوامر أدناه في نسخة منفصلة إذا أردت الاحتفاظ بالأوزان والنتائج الحالية. حدود القص في `prepare.py` تناسب الصور الخمس المرفقة. التطبيق يستقبل صور أعداد جديدة مباشرة.
+
+```bash
+python prepare.py
+python train.py
+python evaluate.py
 ```
 
-`label` is a class from 0 to 9, and `confidence` is the model's confidence score.
+يجهز `prepare.py` البيانات. يدرّب `train.py` النموذجين. يختبر `evaluate.py` الأوزان المحفوظة ويكتب النتائج. يوفر `vision.py` المعالجة والقص وترتيب الخانات، وتعرض `app.py` واجهة Streamlit بتنسيق `style.css`. لإعادة التقييم فقط يكفي الأمر الأخير. أعد تشغيل الواجهة بعد استبدال الأوزان.
 
-## Dataset
+## المصادر
 
-The exporter at `src/data_collection/export_madbase.py` downloads [MADBase from Hugging Face](https://huggingface.co/datasets/MagedSaeed/MADBase). Dataset details, counts, and organization are documented in [DATASET.md](docs/DATASET.md).
-
-MADBase images are 28×28 grayscale images with ten labels (0–9). The project’s CNN training uses `Normalize((0.5,), (0.5,))`, which maps pixel values to approximately [-1, 1].
-
-## Limitations
-
-- The model classifies **one digit crop at a time**. It does not detect, segment, or order digits in a complete multi-digit number.
-- The 99.05% test accuracy is for MADBase and should not be presented as a result on team handwriting or real-world paper scans.
-- Team-collected handwriting must be scanned, cropped, reviewed, and labeled before it can be used for training or evaluation.
-- Keep input preprocessing consistent with training: grayscale, 28×28, white digit on black background, then normalization to approximately [-1, 1].
-
+قاعدة [MADBase الأصلية، الجامعة الأمريكية بالقاهرة](https://datacenter.aucegypt.edu/shazeem/) من إعداد Ezzat El-Sherif وSherif Abdelazeem. استُخدم التقسيم الوارد في ملفات الفريق والمشتق من [نسخة صور الأرقام](https://github.com/mloey/Arabic-Handwritten-Digits-Dataset). النموذج المنقول هو [MobileNetV2](https://keras.io/api/applications/mobilenet/) بأوزان ImageNet المرفقة دون رأس التصنيف من [نسخة أوزان Keras](https://github.com/JonathanCMitchell/mobilenet_v2_keras/releases/tag/v1.1).
